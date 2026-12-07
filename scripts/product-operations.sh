@@ -61,6 +61,10 @@ dev stop owner >/dev/null
 dev start owner >/dev/null
 step board
 
+# The manual prints from the installed app: count its sections.
+printf '\n$ shipyard manual | grep -c "^## "\n'
+shipyard manual | grep -c '^## '
+
 # An app without a grant gets nothing.
 printf '\n$ (another app id on the app socket: a refusal is the right answer)\n'
 if dev exec --as-app shipyard owner -- env LASTDB_APP=not-shipyard ./bin/shipyard board; then

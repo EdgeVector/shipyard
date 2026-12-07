@@ -9,6 +9,7 @@
 import { parseArgs } from "node:util";
 
 import { boardText, buildBoard, historyText, projectText } from "./board.ts";
+import { manualText } from "./manual.ts";
 import {
   LIMITS,
   STATUSES,
@@ -48,6 +49,7 @@ Usage:
   shipyard drop <slug> --reason <text>       take a project off the board
   shipyard restore <slug> --reason <text>    put a dropped project back
   shipyard serve [--port ${DEFAULT_PORT}]             a read-only web view on 127.0.0.1
+  shipyard manual                          the full manual, for people and agents
 
 Statuses: ${STATUSES.join(", ")}.
 Dropped is a marker, not a status: a dropped project keeps its status and history.
@@ -130,6 +132,13 @@ async function run(argv: string[]): Promise<number> {
   }
   if (opts.version || command === "version") {
     console.log(`shipyard ${VERSION}`);
+    return 0;
+  }
+  if (command === "manual") {
+    // No node is needed to read the manual.
+    const manual = manualText();
+    if (opts.json) console.log(JSON.stringify({ app: "shipyard", version: VERSION, manual }, null, 2));
+    else process.stdout.write(manual);
     return 0;
   }
   const known = ["board", "list", "show", "history", "add", "edit", "set", "drop", "restore", "serve"];
