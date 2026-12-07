@@ -1,0 +1,172 @@
+{
+  "app_id": "shipyard",
+  "version": "0.1.0",
+  "audience": "private",
+  "source": "https://github.com/EdgeVector/shipyard.git",
+  "metadata": {
+    "display_name": "Shipyard",
+    "description": "A project status register on LastDB: one record per project, a status, and a dated history of each status change.",
+    "homepage_url": "https://github.com/EdgeVector/shipyard"
+  },
+  "install": {
+    "prepare": [
+      {
+        "argv": [
+          "bun",
+          "install",
+          "--frozen-lockfile"
+        ],
+        "timeout_s": 300
+      }
+    ],
+    "links": [
+      {
+        "source": "bin/shipyard",
+        "command": "shipyard"
+      }
+    ],
+    "probe": [
+      {
+        "argv": [
+          "./bin/shipyard",
+          "--version"
+        ],
+        "timeout_s": 30
+      }
+    ]
+  },
+  "dependencies": {},
+  "access": {
+    "read": [
+      "shipyard/Project",
+      "shipyard/HistoryEntry"
+    ],
+    "write": [
+      "shipyard/Project",
+      "shipyard/HistoryEntry"
+    ],
+    "extensions": []
+  },
+  "schemas": [
+    {
+      "name": "Project",
+      "purpose_statement": "One tracked project and its current status. Hash = the yard (one register of projects), range = the project slug, so a whole board is one range read under one hash.",
+      "schema_type": "HashRange",
+      "record_keys": {
+        "primary": {
+          "kind": "hash_range",
+          "range_type": "String"
+        },
+        "alternates": {}
+      },
+      "fields": {
+        "shipyard_yard_name": {
+          "type": "String",
+          "description": "the yard (one register of projects) a project belongs to"
+        },
+        "shipyard_project_slug": {
+          "type": "String",
+          "description": "the short unique name of a project within its yard"
+        },
+        "shipyard_project_name": {
+          "type": "String",
+          "description": "the display name of a project"
+        },
+        "shipyard_project_area_names": {
+          "type": {
+            "Array": "String"
+          },
+          "description": "the areas a project touches, for example brain or engine; a project can cross several"
+        },
+        "shipyard_project_status": {
+          "type": "String",
+          "description": "the status of a project: brainstorm, spike, building, alpha, beta, or public"
+        },
+        "shipyard_project_status_since_at": {
+          "type": "String",
+          "description": "when a project entered its current status, as an RFC 3339 UTC time"
+        },
+        "shipyard_project_north_star_text": {
+          "type": "String",
+          "description": "one sentence on the outcome a project aims for and how to know it is reached"
+        },
+        "shipyard_project_owner_name": {
+          "type": "String",
+          "description": "the person or agent responsible for a project"
+        },
+        "shipyard_project_public_text": {
+          "type": "String",
+          "description": "what a public page says about a project once its status is public"
+        },
+        "shipyard_project_link_texts": {
+          "type": {
+            "Array": "String"
+          },
+          "description": "where the detail of a project lives: URLs, brain record slugs, work item ids"
+        },
+        "shipyard_project_dropped_at": {
+          "type": "String",
+          "description": "when a project was dropped from the board, as an RFC 3339 UTC time; empty while it is on the board"
+        },
+        "shipyard_project_dropped_reason_text": {
+          "type": "String",
+          "description": "why a project was dropped or paused; empty while it is on the board"
+        },
+        "shipyard_project_created_at": {
+          "type": "String",
+          "description": "when a project was added, as an RFC 3339 UTC time"
+        },
+        "shipyard_project_updated_at": {
+          "type": "String",
+          "description": "when a project record last changed, as an RFC 3339 UTC time"
+        }
+      }
+    },
+    {
+      "name": "HistoryEntry",
+      "purpose_statement": "One dated entry in the history of a project: it was added, its status changed, it was dropped, or it was restored. Hash = yard/slug, range = the entry time plus a suffix, so a project's history is one ordered range read. The history grows without bound, so each entry is its own record.",
+      "schema_type": "HashRange",
+      "record_keys": {
+        "primary": {
+          "kind": "hash_range",
+          "range_type": "String"
+        },
+        "alternates": {}
+      },
+      "fields": {
+        "shipyard_history_project_key": {
+          "type": "String",
+          "description": "the project a history entry belongs to, as yard/slug"
+        },
+        "shipyard_history_entry_id": {
+          "type": "String",
+          "description": "the entry time plus a random suffix; orders the entries of one project"
+        },
+        "shipyard_history_kind": {
+          "type": "String",
+          "description": "what happened: created, status, dropped, or restored"
+        },
+        "shipyard_history_status": {
+          "type": "String",
+          "description": "the status of the project after this entry"
+        },
+        "shipyard_history_previous_status": {
+          "type": "String",
+          "description": "the status of the project before this entry; empty for the first entry"
+        },
+        "shipyard_history_actor_name": {
+          "type": "String",
+          "description": "who made the change: a person or an agent"
+        },
+        "shipyard_history_reason_text": {
+          "type": "String",
+          "description": "why the change was made"
+        },
+        "shipyard_history_at": {
+          "type": "String",
+          "description": "when the change was made, as an RFC 3339 UTC time"
+        }
+      }
+    }
+  ]
+}

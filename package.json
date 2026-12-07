@@ -1,0 +1,18 @@
+{
+  "name": "shipyard",
+  "version": "0.1.0",
+  "description": "A project status register on LastDB: one record per project, a status, and a dated history of each status change.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shipyard": "bun src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lastdb/app-sdk": "0.28.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.14",
+    "typescript": "5.9.3"
+  }
+}
