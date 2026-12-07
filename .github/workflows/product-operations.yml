@@ -1,0 +1,69 @@
+name: Shipyard product operations
+
+# Runs the actual shipyard command on a fresh, isolated node of the newest
+# LastDB nightly, and prints what it prints in the job summary. The node is a
+# `lastdb dev` session that the script creates and deletes.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shipyard-product-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  operations:
+    name: Actual command on a LastDB nightly
+    # LastDB releases only the Apple silicon nightly.
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.14'
+      - name: Fetch and verify the newest LastDB nightly
+        id: lastdb
+        uses: EdgeVector/.github/lastdb-node@52abc7a93c834d25217ee1b36479fa9a74ec280b
+        with:
+          start: "false"
+      - name: Install app dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Bound each attempt (macOS has no `timeout`) and try again.
+          for attempt in 1 2 3; do
+            perl -e 'alarm 120; exec @ARGV' bun install --frozen-lockfile && break
+            test "$attempt" -lt 3 || exit 1
+          done
+      - name: Run the command on a fresh node
+        shell: bash
+        env:
+          LASTDB_BIN: ${{ steps.lastdb.outputs.bin }}
+          NIGHTLY_VERSION: ${{ steps.lastdb.outputs.version }}
+          NIGHTLY_REVISION: ${{ steps.lastdb.outputs.revision }}
+        run: |
+          set -euo pipefail
+          export PATH="$LASTDB_BIN:$PATH"
+          out="$RUNNER_TEMP/shipyard-operations.txt"
+          bash scripts/product-operations.sh > "$out" 2> "$RUNNER_TEMP/shipyard-operations.stderr" || {
+            cat "$out"; cat "$RUNNER_TEMP/shipyard-operations.stderr" >&2; exit 1
+          }
+          {
+            echo "## Shipyard product operations"
+            echo
+            echo "App \`$GITHUB_SHA\` on LastDB nightly \`$NIGHTLY_VERSION\` (\`$NIGHTLY_REVISION\`), a fresh isolated node."
+            echo "The actual command ran on the app socket with only the access in its manifest."
+            echo
+            echo '```text'
+            cat "$out"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
