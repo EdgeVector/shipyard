@@ -1,7 +1,9 @@
 name: ci-required
 
 # The gate of record for EdgeVector/shipyard. The check job runs scripts/ci.sh:
-# shell syntax, locked dependencies, types, and the manifest. No tests.
+# shell syntax, locked dependencies, types, and the manifest. The operations job
+# runs the actual command on the stable LastDB release (the gate) and on the
+# newest nightly (a warning that does not block). No tests.
 on:
   pull_request:
     branches: [main]
@@ -34,10 +36,16 @@ jobs:
           FORCE_COLOR: "0"
         run: bash scripts/ci.sh
 
+  operations:
+    name: Product operations
+    permissions:
+      contents: read
+    uses: ./.github/workflows/product-operations.yml
+
   ci-required:
     name: ci-required
     if: ${{ always() }}
-    needs: [check]
+    needs: [check, operations]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every needed job to succeed
