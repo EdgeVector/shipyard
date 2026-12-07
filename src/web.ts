@@ -1,8 +1,9 @@
 /**
- * The local web view: a read-only board and a page per project, served on
+ * The local web view: a read-only board, a page per project and the manual, served on
  * 127.0.0.1. Each request reads the yard again, so the page is always current.
  */
 import { buildBoard, daysSince, type Board } from "./board.ts";
+import { manualText } from "./manual.ts";
 import { STATUS_LABEL, ShipyardError, checkAreas, checkSlug, isDropped, type HistoryEntry, type Project } from "./model.ts";
 import { VERSION, readProject, readYard, type Db } from "./store.ts";
 
@@ -33,6 +34,7 @@ table{border-collapse:collapse;width:100%;margin-top:8px}
 td,th{text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:500;border-top:0}
 .dropped{color:#b3402a}
+.manual{white-space:pre-wrap;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
 `;
 
 function page(title: string, body: string): Response {
@@ -70,7 +72,7 @@ function boardPage(board: Board, showDropped: boolean): Response {
       : "";
   return page(
     `Shipyard · ${board.yard}`,
-    `<h1>Shipyard · ${esc(board.yard)}</h1><p class="sub">${esc(board.date)} · ${live} on the board${scope}${droppedLink}</p><div class="board">${columns}</div>${dropped}`,
+    `<h1>Shipyard · ${esc(board.yard)}</h1><p class="sub">${esc(board.date)} · ${live} on the board${scope}${droppedLink} · <a href="/manual">manual</a></p><div class="board">${columns}</div>${dropped}`,
   );
 }
 
@@ -131,6 +133,15 @@ export function serve(db: Db, yard: string, port: number): { url: string; stop: 
           const { stored, history } = await readProject(db, yard, slug);
           if (!stored) return notFound(`No project "${slug}" in yard "${yard}".`);
           return projectPage(stored.project, history, date);
+        }
+        if (url.pathname === "/manual") {
+          return page(
+            "Manual · Shipyard",
+            `<p class="sub"><a href="/">← ${esc(yard)} board</a> · <a href="/manual.md">plain text</a></p><div class="panel"><pre class="manual">${esc(manualText())}</pre></div>`,
+          );
+        }
+        if (url.pathname === "/manual.md") {
+          return new Response(manualText(), { headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store" } });
         }
         if (url.pathname === "/health") return Response.json({ ok: true, app: "shipyard", version: VERSION });
         return notFound("Not found.");

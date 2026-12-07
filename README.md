@@ -43,7 +43,9 @@ shipyard list --status public --json      # the public set, for a reader such as
 shipyard serve                            # a read-only web view on http://127.0.0.1:4180/
 ```
 
-Run `shipyard --help` for every command and option.
+Run `shipyard manual` for the full manual ([MANUAL.md](MANUAL.md)): every command, the JSON
+output, the errors and the limits. It is written for people and for agents, and the web view
+shows it at `/manual`. `shipyard --help` is the short form.
 
 - `--by <name>` says who makes a change. The default is `$SHIPYARD_ACTOR`, then `$USER`.
 - `--yard <name>` picks the register. The default is `$SHIPYARD_YARD`, then `main`.

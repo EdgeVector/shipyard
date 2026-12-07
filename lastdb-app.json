@@ -1,6 +1,6 @@
 {
   "app_id": "shipyard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "audience": "private",
   "source": "https://github.com/EdgeVector/shipyard.git",
   "metadata": {

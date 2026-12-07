@@ -10,6 +10,10 @@ Shipyard only tracks the status of projects. Keep it that way.
 
 Design: `brain get design-shipyard-feature-register --type design`.
 
+`MANUAL.md` is what users and agents read (`shipyard manual`, and `/manual` in the web view).
+When a command, an option, a JSON field, an error or a limit changes, update `MANUAL.md` in the
+same change. `scripts/ci.sh` checks that it names every command.
+
 <!-- last-stack:generated-evidence:start (managed by last-stack setup; edits inside are overwritten) -->
 ## Keep raw output outside Git (Tom, 2026-10-23)
 
