@@ -35,7 +35,7 @@ step --version
 step board
 step add semantic-search --name "Semantic search" --area brain,lastseek --owner brain-agent \
   --north-star "Ask the brain a question and get the right record first." --reason "first idea"
-step add team-billing --name "Team billing" --area exemem --status spike
+step add team-billing --name "Team billing" --area cloud --status spike
 refused add semantic-search --name "Again"
 step set semantic-search spike --reason "worth an experiment"
 step set semantic-search building --reason "the spike worked" --by cto-agent
@@ -49,7 +49,7 @@ step drop team-billing --reason "paused until next quarter"
 refused drop team-billing --reason "already dropped"
 step board
 step board --dropped
-step board --area exemem --dropped
+step board --area cloud --dropped
 step restore team-billing --reason "back on the plan"
 step show semantic-search
 step history team-billing
