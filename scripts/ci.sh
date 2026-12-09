@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+echo "== app versioning =="
+python3 scripts/check-app-versioning.py
+
 echo "== shell syntax =="
 for f in bin/shipyard scripts/*.sh; do
   echo "bash -n $f"
