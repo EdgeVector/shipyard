@@ -1,8 +1,8 @@
 {
   "name": "shipyard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A project status register on LastDB: one record per project, a status, and a dated history of each status change.",
-  "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "shipyard": "bun src/cli.ts",

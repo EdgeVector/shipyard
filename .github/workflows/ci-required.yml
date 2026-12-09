@@ -42,10 +42,22 @@ jobs:
       contents: read
     uses: ./.github/workflows/product-operations.yml
 
+  app-ci-rules:
+    name: app-ci-rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: EdgeVector/.github/app-ci-rules@fd4ca1be458f27c5224464f64fdba285c461786b
+        with:
+          fail-on-findings: "true"
+
   ci-required:
     name: ci-required
     if: ${{ always() }}
-    needs: [check, operations]
+    needs: [check, operations, app-ci-rules]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every needed job to succeed
