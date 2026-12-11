@@ -1,6 +1,10 @@
 # Shipyard
 
-The status of your projects, over time. A small app on LastDB.
+**The status of your projects, over time. One record per project, a status, and a dated history.**
+
+A [LastDB](https://lastdb.com) app. LastDB lets you build collaborative apps without running infrastructure.
+
+[All apps](https://lastdb.com/apps) · [Install LastDB](https://lastdb.com/docs/install) · [Build an app](https://lastdb.com/developer)
 
 Shipyard is a register: one record per project, a status, and a dated history
 of every status change. It only tracks status. It does not manage work, check
@@ -81,3 +85,11 @@ lastdb dev down --delete
 runs the actual command on a fresh isolated node and prints what it prints. CI
 runs the same script on the stable LastDB release, which is part of the merge
 gate, and on the newest nightly, which is a warning that does not block.
+
+## Contributing
+
+Open issues and pull requests in this repository. LastDB's
+[contributing guide](https://github.com/EdgeVector/lastdb/blob/main/CONTRIBUTING.md)
+and [code of conduct](https://github.com/EdgeVector/lastdb/blob/main/CODE_OF_CONDUCT.md)
+apply here too. Ask questions in
+[LastDB Discussions](https://github.com/EdgeVector/lastdb/discussions).
