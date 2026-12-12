@@ -83,8 +83,8 @@ lastdb dev down --delete
 
 `bash scripts/ci.sh` is the merge gate. `bash scripts/product-operations.sh`
 runs the actual command on a fresh isolated node and prints what it prints. CI
-runs the same script on the stable LastDB release, which is part of the merge
-gate, and on the newest nightly, which is a warning that does not block.
+runs the same script on the stable LastDB release and on the newest nightly.
+Both are warnings that do not block until a stable LastDB with app API 2 ships.
 
 ## Contributing
 
