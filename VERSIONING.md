@@ -1,6 +1,6 @@
 # Shipyard compatibility contract
 
-Shipyard remains experimental at `0.x` (`0.1.2`). Its CLI flags, JSON envelopes, and read-only web view are still settling prior to a reviewed `1.0` commitment. Promotion to `1.0.0` requires the review and data-preservation evidence described in the [common LastDB app versioning policy](https://github.com/EdgeVector/lastdb/blob/main/docs/app-versioning.md).
+Shipyard remains experimental at `0.x` (`0.2.0`). Its CLI flags, JSON envelopes, and read-only web view are still settling prior to a reviewed `1.0` commitment. Promotion to `1.0.0` requires the review and data-preservation evidence described in the [common LastDB app versioning policy](https://github.com/EdgeVector/lastdb/blob/main/docs/app-versioning.md).
 
 A `stable` registry channel is a distribution lane. It does not change the app's declared stability or compatibility promise.
 
@@ -20,4 +20,4 @@ An incompatible public change increments the experimental minor version after co
 
 ## Version sources and release evidence
 
-`lastdb-app.json` and `package.json` declare the app release version; `src/store.ts` reads `VERSION` directly from `lastdb-app.json` for `shipyard --version` and `--help`. `scripts/check-app-versioning.py` verifies source alignment in `scripts/ci.sh` (`ci-required.yml` job `check`), while `product-operations.yml` (`operations`) exercises the installed CLI on released LastDB `stable` (gate) and `nightly` (advisory) `lastdb dev` nodes.
+`lastdb-app.json` and `package.json` declare the app release version; `src/store.ts` reads `VERSION` directly from `lastdb-app.json` for `shipyard --version` and `--help`. `scripts/check-app-versioning.py` verifies source alignment in `scripts/ci.sh` (`ci-required.yml` job `check`), while `product-operations.yml` (`operations`) exercises the installed CLI on released LastDB `stable` and `nightly` `lastdb dev` nodes. Both lanes are advisory until a stable LastDB with app API 2 ships.

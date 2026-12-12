@@ -64,7 +64,7 @@ export type Stored = { project: Project; revision: string };
 
 export async function open(): Promise<Db> {
   try {
-    return await connect({ appId: APP_ID });
+    return connect({ appId: APP_ID });
   } catch (error) {
     throw new ShipyardError(
       "node_unreachable",
@@ -152,7 +152,9 @@ async function readHash(db: Db, schema: string, hash: string): Promise<DbRecord[
   let cursor: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
     const read: ReadItem = { schema, range: { hash }, limit: PAGE_LIMIT, ...(cursor ? { cursor } : {}) };
-    const [result] = await db.read([read]);
+    const {
+      results: [result],
+    } = await db.read({ reads: [read] });
     if (result === undefined) fail("bad_reply", "LastDB returned no result for the read.");
     if ("error" in result) readFailure(result.error);
     if (!("records" in result)) fail("bad_reply", "LastDB returned keys where records were requested.");
@@ -175,10 +177,14 @@ export async function readProject(
   slug: string,
 ): Promise<{ stored: Stored | null; history: HistoryEntry[] }> {
   const hash = historyHash(yard, slug);
-  const [project, history] = await db.read([
-    { schema: PROJECT, key: { hash: yard, range: slug } },
-    { schema: HISTORY, range: { hash }, limit: PAGE_LIMIT },
-  ]);
+  const {
+    results: [project, history],
+  } = await db.read({
+    reads: [
+      { schema: PROJECT, key: { hash: yard, range: slug } },
+      { schema: HISTORY, range: { hash }, limit: PAGE_LIMIT },
+    ],
+  });
   if (project === undefined || history === undefined) fail("bad_reply", "LastDB returned no result for the read.");
   if ("error" in project) readFailure(project.error);
   if ("error" in history) readFailure(history.error);
@@ -221,11 +227,12 @@ function historyCreate(project: Project, change: Change, at: string): WriteItem 
 async function commit(db: Db, mutations: WriteItem[], slug: string): Promise<void> {
   let answer;
   try {
-    answer = await db.write(mutations);
+    answer = await db.write({ mutations });
   } catch (error) {
     if (error instanceof AppApiError) {
-      if (error.reason === "exists") fail("exists", `Project "${slug}" already exists.`, "Use `shipyard edit` or `shipyard set` to change it.");
-      if (error.reason === "revision" || error.reason === "absent" || error.code === "conflict") {
+      const reason = error.error.reason;
+      if (reason === "exists") fail("exists", `Project "${slug}" already exists.`, "Use `shipyard edit` or `shipyard set` to change it.");
+      if (reason === "revision" || reason === "absent" || error.code === "conflict") {
         fail("conflict", `Project "${slug}" changed at the same time. Read it again and retry.`);
       }
       fail(error.code, `LastDB refused the write: ${error.message}`);
