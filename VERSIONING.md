@@ -20,7 +20,7 @@ An incompatible public change increments the experimental minor version after co
 
 ## Version sources and release evidence
 
-`lastdb-app.json` and `package.json` declare the app release version; `src/store.ts` reads `VERSION` directly from `lastdb-app.json` for `shipyard --version` and `--help`. `scripts/check-app-versioning.py` verifies source alignment in `scripts/ci.sh` (`ci-required.yml` job `check`), while `product-operations.yml` (`operations`) exercises the installed CLI on released LastDB `stable` and `nightly` `lastdb dev` nodes. Both lanes are advisory until a stable LastDB with app API 3 ships.
+`lastdb-app.json` and `package.json` declare the app release version; `src/store.ts` reads `VERSION` directly from `lastdb-app.json` for `shipyard --version` and `--help`. `scripts/check-app-versioning.py` verifies source alignment in `scripts/ci.sh` (`ci-required.yml` job `check`), while `product-operations.yml` (`operations`) exercises the installed CLI on released LastDB `stable` and `nightly` `lastdb dev` nodes. Both lanes are advisory until a stable LastDB that supports the app API declared in `lastdb-app.json` ships.
 
 ## 0.4.0
 
