@@ -65,9 +65,11 @@ step board
 printf '\n$ shipyard manual | grep -c "^## "\n'
 shipyard manual | grep -c '^## '
 
-# An app without a grant gets nothing.
-printf '\n$ (another app id on the app socket: a refusal is the right answer)\n'
-if dev exec --as-app shipyard owner -- env LASTDB_APP=not-shipyard ./bin/shipyard board; then
+# An app without a grant gets nothing. The node takes the app from the socket
+# the launcher binds, not from LASTDB_APP, so the refusal is asked of the
+# launcher: an app id that is not installed gets no socket.
+printf '\n$ (an app id that is not installed: a refusal is the right answer)\n'
+if dev exec --as-app not-shipyard owner -- ./bin/shipyard board; then
   echo "an app without a grant read the board" >&2
   exit 1
 fi

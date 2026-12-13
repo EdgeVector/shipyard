@@ -6,7 +6,7 @@
  * - a change writes the project record and its history entry in one request,
  *   so both commit or neither does.
  */
-import { AppApiError, connect, type LastDbClient, type ReadItem, type Record as DbRecord, type WriteItem } from "@lastdb/app-sdk";
+import { AppApiError, NodeVersionError, connect, type LastDbClient, type ReadItem, type Record as DbRecord, type WriteItem } from "@lastdb/app-sdk";
 
 import manifest from "../lastdb-app.json" with { type: "json" };
 import {
@@ -63,8 +63,9 @@ export type Db = LastDbClient;
 export type Stored = { project: Project; revision: string };
 
 export async function open(): Promise<Db> {
+  let db: Db;
   try {
-    return connect({ appId: APP_ID });
+    db = connect({ appId: APP_ID });
   } catch (error) {
     throw new ShipyardError(
       "node_unreachable",
@@ -72,6 +73,21 @@ export async function open(): Promise<Db> {
       "Check `lastdb status`. Install the app with `lastdb app install shipyard`.",
     );
   }
+  // One app API version, no range: refuse a node that serves another one
+  // before any read or write is sent to it.
+  try {
+    await db.checkVersion();
+  } catch (error) {
+    if (error instanceof NodeVersionError) {
+      throw new ShipyardError(
+        "node_version",
+        `This LastDB node (${error.build}) serves app API ${error.reported}. Shipyard ${VERSION} needs app API ${error.expected}.`,
+        "Run `lastdb app upgrade shipyard` to get the Shipyard release for this LastDB, or update LastDB.",
+      );
+    }
+    throw error;
+  }
+  return db;
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
