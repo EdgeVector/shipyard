@@ -3,8 +3,8 @@ name: ci-required
 # The gate of record for EdgeVector/shipyard. The check job runs scripts/ci.sh:
 # shell syntax, locked dependencies, types, and the manifest. The operations job
 # runs the actual command on the stable LastDB release and on the newest nightly.
-# Stable lane advisory until a stable LastDB with app API 5 ships; re-require it after that release.
-# Nightly is a warning too. Neither lane fails this gate. No tests.
+# Product operations call the shared app-lastdb-gates workflow: nightly is the
+# development gate (required); stable waits when Homebrew is behind. No tests.
 on:
   pull_request:
     branches: [main]
@@ -51,20 +51,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: EdgeVector/.github/app-ci-rules@a8f003dbf8c78e56dfa5801ea0435be74965c5dc
+      - uses: EdgeVector/.github/app-ci-rules@d449647f04e8ff727484074a7ec23053bc2d6d7e
         with:
           fail-on-findings: "true"
       - name: Check that CI points down the layers
-        uses: EdgeVector/.github/repo-layer-check@a8f003dbf8c78e56dfa5801ea0435be74965c5dc
+        uses: EdgeVector/.github/repo-layer-check@d449647f04e8ff727484074a7ec23053bc2d6d7e
         with:
           fail-on-findings: "true"
 
   ci-required:
     name: ci-required
     if: ${{ always() }}
-    # Stable lane advisory until a stable LastDB with app API 5 ships; re-require it after that release.
-    # operations still runs stable and nightly; it is not part of this gate.
-    needs: [check, app-ci-rules]
+    needs: [check, operations, app-ci-rules]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every needed job to succeed
