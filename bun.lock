@@ -5,7 +5,7 @@
     "": {
       "name": "shipyard",
       "dependencies": {
-        "@lastdb/app-sdk": "5.1.2",
+        "@lastdb/app-sdk": "7.9.0",
       },
       "devDependencies": {
         "@types/bun": "1.4.5",
@@ -14,7 +14,7 @@
     },
   },
   "packages": {
-    "@lastdb/app-sdk": ["@lastdb/app-sdk@5.1.2", "", {}, "sha512-hYrh5uEsLZ1bKpI2vpVAdW+n0mrWhtkDkllJzZqXNLeTl5LzFwi0daofRZQqzdHx4rcqrOHs7bZ7dcqExSep6A=="],
+    "@lastdb/app-sdk": ["@lastdb/app-sdk@7.9.0", "", {}, "sha512-RGAyKtFhXVQ5xIAiEQArHmx5eCppRC1+URdb4ZYrp9mWJp9CrLauUMPbXeNK703y8Ty5fBmisd+viXIqO+mX2g=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 

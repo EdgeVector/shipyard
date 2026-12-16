@@ -1,6 +1,6 @@
 # Shipyard compatibility contract
 
-Shipyard remains experimental at `0.x` (`0.3.0`). Its CLI flags, JSON envelopes, and read-only web view are still settling prior to a reviewed `1.0` commitment. Promotion to `1.0.0` requires the review and data-preservation evidence described in the [common LastDB app versioning policy](https://github.com/EdgeVector/lastdb/blob/main/docs/app-versioning.md).
+Shipyard remains experimental at `0.x`. Its CLI flags, JSON envelopes, and read-only web view are still settling prior to a reviewed `1.0` commitment. Promotion to `1.0.0` requires the review and data-preservation evidence described in the [common LastDB app versioning policy](https://github.com/EdgeVector/lastdb/blob/main/docs/app-versioning.md).
 
 A `stable` registry channel is a distribution lane. It does not change the app's declared stability or compatibility promise.
 
@@ -25,3 +25,9 @@ An incompatible public change increments the experimental minor version after co
 ## 0.4.0
 
 This release requires LastDB app API 5. Nodes on earlier app APIs must use the previous compatible release.
+
+## 0.5.0
+
+This version requires LastDB App API 6 and pins SDK 7.9.0.
+Keep the previous releases available to older nodes. Preserve existing
+record keys, field types and data when qualifying an upgrade.
