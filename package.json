@@ -1,6 +1,6 @@
 {
   "name": "shipyard",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "A project status register on LastDB: one record per project, a status, and a dated history of each status change.",
   "license": "Apache-2.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@lastdb/app-sdk": "5.1.2"
+    "@lastdb/app-sdk": "7.9.0"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

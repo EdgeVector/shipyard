@@ -167,7 +167,7 @@ async function readHash(db: Db, schema: string, hash: string): Promise<DbRecord[
   const rows: DbRecord[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const read: ReadItem = { schema, range: { hash }, limit: PAGE_LIMIT, ...(cursor ? { cursor } : {}) };
+    const read: ReadItem = { kind: "range", schema, range: { kind: "all", hash }, limit: PAGE_LIMIT, ...(cursor ? { cursor } : {}) };
     const {
       results: [result],
     } = await db.read({ reads: [read] });
@@ -197,8 +197,8 @@ export async function readProject(
     results: [project, history],
   } = await db.read({
     reads: [
-      { schema: PROJECT, key: { hash: yard, range: slug } },
-      { schema: HISTORY, range: { hash }, limit: PAGE_LIMIT },
+      { kind: "key", schema: PROJECT, key: { hash: yard, range: slug } },
+      { kind: "range", schema: HISTORY, range: { kind: "all", hash }, limit: PAGE_LIMIT },
     ],
   });
   if (project === undefined || history === undefined) fail("bad_reply", "LastDB returned no result for the read.");
@@ -248,7 +248,7 @@ async function commit(db: Db, mutations: WriteItem[], slug: string): Promise<voi
     if (error instanceof AppApiError) {
       const reason = error.error.reason;
       if (reason === "exists") fail("exists", `Project "${slug}" already exists.`, "Use `shipyard edit` or `shipyard set` to change it.");
-      if (reason === "revision" || reason === "absent" || error.code === "conflict") {
+      if (reason === "revision" || reason === "absent" || error.code === "conflict" || error.code === "cas_conflict") {
         fail("conflict", `Project "${slug}" changed at the same time. Read it again and retry.`);
       }
       fail(error.code, `LastDB refused the write: ${error.message}`);

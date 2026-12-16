@@ -23,7 +23,8 @@ echo "== lastdb-app.json =="
 want_version=$(jq -r .version package.json)
 jq -e --arg version "$want_version" '
   ([.schemas[] | "shipyard/\(.name)"]) as $names
-  | .app_id == "shipyard" and .version == $version and .audience == "public" and .dependencies == {}
+  | .app_id == "shipyard" and .app_api_version == 6 and .version == $version
+  and (.schemas | all(.fields | type == "object" and all(.type != null))) and .audience == "public" and .dependencies == {}
   and (.schemas | length == 2)
   and .access == {"read": $names, "write": $names, "extensions": []}
 ' lastdb-app.json >/dev/null || {
