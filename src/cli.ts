@@ -213,7 +213,8 @@ async function run(argv: string[]): Promise<number> {
     }
     case "edit": {
       const slug = checkSlug(rest[0]);
-      const { project, revision } = requireProject((await readProject(db, yard, slug)).stored, slug, yard);
+      const stored = requireProject((await readProject(db, yard, slug)).stored, slug, yard);
+      const { project } = stored;
       const next: Project = {
         ...project,
         name: opts.name !== undefined ? checkText("name", opts.name, LIMITS.name, true) : project.name,
@@ -227,7 +228,7 @@ async function run(argv: string[]): Promise<number> {
         updated_at: now,
       };
       if (opts.status !== undefined) fail("usage", "`edit` does not change the status.", `Use \`shipyard set ${slug} <status> --reason <text>\`.`);
-      await replaceProject(db, next, revision);
+      await replaceProject(db, next, stored);
       emit(opts, next, () => `updated ${slug}`);
       return 0;
     }
@@ -236,10 +237,11 @@ async function run(argv: string[]): Promise<number> {
       const status = checkStatus(rest[1]);
       const reason = checkText("reason", opts.reason, LIMITS.reason, true);
       const by = actorOf(opts);
-      const { project, revision } = requireProject((await readProject(db, yard, slug)).stored, slug, yard);
+      const stored = requireProject((await readProject(db, yard, slug)).stored, slug, yard);
+      const { project } = stored;
       if (project.status === status) fail("no_change", `Project "${slug}" is already ${STATUS_LABEL[status]}.`);
       const next: Project = { ...project, status, status_since: now, updated_at: now };
-      await replaceProject(db, next, revision, { kind: "status", previous_status: project.status, by, reason });
+      await replaceProject(db, next, stored, { kind: "status", previous_status: project.status, by, reason });
       emit(opts, next, () => `${slug}: ${STATUS_LABEL[project.status]} -> ${STATUS_LABEL[status]}`);
       return 0;
     }
@@ -248,7 +250,8 @@ async function run(argv: string[]): Promise<number> {
       const slug = checkSlug(rest[0]);
       const reason = checkText("reason", opts.reason, LIMITS.reason, true);
       const by = actorOf(opts);
-      const { project, revision } = requireProject((await readProject(db, yard, slug)).stored, slug, yard);
+      const stored = requireProject((await readProject(db, yard, slug)).stored, slug, yard);
+      const { project } = stored;
       const dropping = command === "drop";
       if (dropping === isDropped(project)) {
         fail("no_change", dropping ? `Project "${slug}" is already dropped.` : `Project "${slug}" is not dropped.`);
@@ -259,7 +262,7 @@ async function run(argv: string[]): Promise<number> {
         dropped_reason: dropping ? reason : "",
         updated_at: now,
       };
-      await replaceProject(db, next, revision, {
+      await replaceProject(db, next, stored, {
         kind: dropping ? "dropped" : "restored",
         previous_status: project.status,
         by,

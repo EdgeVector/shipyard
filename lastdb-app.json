@@ -1,7 +1,7 @@
 {
   "app_id": "shipyard",
   "app_api_version": 6,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "skills": {
     "shipyard-read-projects": {
       "path": "skills/shipyard-read-projects/SKILL.md",
