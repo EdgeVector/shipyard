@@ -85,11 +85,3 @@ lastdb dev down --delete
 runs the actual command on a fresh isolated node and prints what it prints. CI
 runs the same script on the stable LastDB release and on the newest nightly.
 Both are warnings that do not block until a stable LastDB with app API 6 ships.
-
-## Contributing
-
-Open issues and pull requests in this repository. LastDB's
-[contributing guide](https://github.com/EdgeVector/lastdb/blob/main/CONTRIBUTING.md)
-and [code of conduct](https://github.com/EdgeVector/lastdb/blob/main/CODE_OF_CONDUCT.md)
-apply here too. Ask questions in
-[LastDB Discussions](https://github.com/EdgeVector/lastdb/discussions).
