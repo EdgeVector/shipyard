@@ -8,7 +8,7 @@
  */
 import { parseArgs } from "node:util";
 
-import { boardText, buildBoard, historyText, projectText } from "./board.ts";
+import { boardText, buildBoard, historyText, isMissing, isStale, projectText } from "./board.ts";
 import { manualText } from "./manual.ts";
 import {
   LIMITS,
@@ -17,7 +17,9 @@ import {
   ShipyardError,
   checkAreas,
   checkLinks,
+  checkMissing,
   checkSlug,
+  checkStaleDays,
   checkStatus,
   checkText,
   checkYard,
@@ -36,7 +38,10 @@ Usage:
   shipyard [board] [--area <name>]... [--dropped]
       The board: every project on it, grouped by status.
   shipyard list [--status <status>] [--area <name>]... [--dropped]
+               [--stale-days <n>] [--missing north-star|links]...
       A flat list. \`shipyard list --status public --json\` is the public set.
+      --stale-days keeps projects not changed for n days or more; --missing
+      keeps projects with that field empty.
   shipyard show <slug>                 one project and its history
   shipyard history <slug>              the history only
   shipyard add <slug> --name <text> [--status <status>] [--area <name>]...
@@ -77,6 +82,8 @@ type Opts = {
   "north-star"?: string;
   "public-text"?: string;
   link?: string[];
+  "stale-days"?: string;
+  missing?: string[];
   reason?: string;
   port?: string;
   help?: boolean;
@@ -118,6 +125,8 @@ async function run(argv: string[]): Promise<number> {
       "north-star": { type: "string" },
       "public-text": { type: "string" },
       link: { type: "string", multiple: true },
+      "stale-days": { type: "string" },
+      missing: { type: "string", multiple: true },
       reason: { type: "string" },
       port: { type: "string" },
       help: { type: "boolean", short: "h" },
@@ -158,9 +167,13 @@ async function run(argv: string[]): Promise<number> {
     case "list": {
       const areas = new Set(checkAreas(opts.area));
       const status = opts.status !== undefined ? checkStatus(opts.status) : null;
+      const staleDays = checkStaleDays(opts["stale-days"]);
+      const missing = checkMissing(opts.missing);
       const projects = (await readYard(db, yard)).filter(
         (p) =>
           (opts.dropped === true || !isDropped(p)) &&
+          (staleDays === null || isStale(p, staleDays, date)) &&
+          (missing.length === 0 || isMissing(p, missing)) &&
           (status === null || p.status === status) &&
           (areas.size === 0 || p.areas.some((area) => areas.has(area))),
       );

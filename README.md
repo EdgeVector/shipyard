@@ -44,6 +44,8 @@ shipyard board --area brain               # the board for one area
 shipyard show semantic-search             # one project and its history
 shipyard drop semantic-search --reason "paused until next quarter"
 shipyard list --status public --json      # the public set, for a reader such as a website job
+shipyard list --stale-days 14             # not changed for two weeks
+shipyard list --missing north-star        # incomplete records
 shipyard serve                            # a read-only web view on http://127.0.0.1:4180/
 ```
 

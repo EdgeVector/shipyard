@@ -107,6 +107,24 @@ export function checkText(name: string, value: string | undefined, max: number, 
   return text;
 }
 
+/** The fields that `list --missing` can ask about. */
+export const MISSING_FIELDS = ["north-star", "links"] as const;
+export type MissingField = (typeof MISSING_FIELDS)[number];
+
+export function checkMissing(values: string[] | undefined): MissingField[] {
+  const fields = (values ?? []).map((v) => v.trim().toLowerCase());
+  for (const field of fields) {
+    if (!(MISSING_FIELDS as readonly string[]).includes(field)) fail("usage", `--missing takes one of: ${MISSING_FIELDS.join(", ")}.`);
+  }
+  return fields as MissingField[];
+}
+
+export function checkStaleDays(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  if (!/^[1-9][0-9]{0,4}$/.test(value)) fail("usage", "--stale-days is a whole number from 1 to 99999.");
+  return Number(value);
+}
+
 /** Area labels: lowercase names, comma lists accepted, sorted and unique. */
 export function checkAreas(values: string[] | undefined): string[] {
   const areas = [...new Set((values ?? []).flatMap((v) => v.split(",")).map((v) => v.trim().toLowerCase()).filter(Boolean))];

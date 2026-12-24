@@ -30,6 +30,7 @@ command for machine-readable output.
 ```
 shipyard [board] [--area <name>]... [--dropped]
 shipyard list [--status <status>] [--area <name>]... [--dropped]
+              [--stale-days <n>] [--missing north-star|links]...
 shipyard show <slug>
 shipyard history <slug>
 shipyard manual
@@ -40,6 +41,10 @@ shipyard serve [--port 4180]
   shows the dropped projects.
 - `list`: a flat list. `--dropped` includes dropped projects (without it they
   are left out). `shipyard list --status public --json` is the public set.
+  `--stale-days <n>` keeps the projects whose `updated_at` date (UTC) is `n`
+  days old or more (`n` from 1). `--missing north-star` and `--missing links`
+  keep the projects with that field empty; with both, either one is enough.
+  The other filters still apply.
 - `show`: one project with its history.
 - `history`: the history only, oldest first.
 - `manual`: this text. It does not need the node.
@@ -211,5 +216,7 @@ text 4000; a link 500; at most 20 links and 20 areas per project.
   still needed.
 - Do not create a project for a task, a bug or a pull request. A project is a
   big track of work that has a status over weeks or months.
+- To keep the board current, look through `shipyard list --stale-days 14` and
+  `shipyard list --missing north-star --missing links`.
 - Shipyard has no bulk import, no delete (use `drop`), and no query across
   histories.
