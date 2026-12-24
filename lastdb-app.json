@@ -1,7 +1,7 @@
 {
   "app_id": "shipyard",
   "app_api_version": 6,
-  "version": "0.5.0",
+  "version": "0.5.2",
   "skills": {
     "shipyard-read-projects": {
       "path": "skills/shipyard-read-projects/SKILL.md",
@@ -10,6 +10,10 @@
     "shipyard-maintain-project": {
       "path": "skills/shipyard-maintain-project/SKILL.md",
       "description": "Create a Shipyard project, edit its metadata, or record a reasoned project status change with readback."
+    },
+    "shipyard-review-board": {
+      "path": "skills/shipyard-review-board/SKILL.md",
+      "description": "Review a Shipyard board: walk the stale and incomplete projects and propose the set and edit calls that would make it current."
     }
   },
   "audience": "public",
