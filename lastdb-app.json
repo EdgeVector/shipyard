@@ -17,7 +17,13 @@
   "metadata": {
     "display_name": "Shipyard",
     "description": "A project status register on LastDB: one record per project, a status, and a dated history of each status change.",
-    "homepage_url": "https://github.com/EdgeVector/shipyard"
+    "homepage_url": "https://github.com/EdgeVector/shipyard",
+    "category": "productivity",
+    "tags": [
+      "projects",
+      "status",
+      "tracking"
+    ]
   },
   "install": {
     "prepare": [
