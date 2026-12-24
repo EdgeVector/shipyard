@@ -2,7 +2,7 @@
  * The board: the projects of a yard grouped by status, and the text form of
  * the board, a project and its history. The web view renders the same Board.
  */
-import { STATUSES, STATUS_LABEL, isDropped, type HistoryEntry, type MissingField, type Project, type Status } from "./model.ts";
+import { STATUSES, STATUS_LABEL, isDropped, type HistoryEntry, type LogEntry, type MissingField, type Project, type Status } from "./model.ts";
 
 export type Column = { status: Status; label: string; projects: Project[] };
 
@@ -104,6 +104,15 @@ function entryLine(entry: HistoryEntry): string[] {
 export function historyText(history: HistoryEntry[]): string {
   if (!history.length) return "  no history";
   return pad(history.map(entryLine)).map((line) => `  ${line}`).join("\n");
+}
+
+export function logText(entries: LogEntry[]): string {
+  return pad(
+    entries.map((entry) => {
+      const [at = "", ...rest] = entryLine(entry);
+      return [at, entry.slug, ...rest];
+    }),
+  ).join("\n");
 }
 
 export function projectText(project: Project, history: HistoryEntry[], date: string): string {

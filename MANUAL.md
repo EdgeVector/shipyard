@@ -33,6 +33,7 @@ shipyard list [--status <status>] [--area <name>]... [--dropped]
               [--stale-days <n>] [--missing north-star|links]...
 shipyard show <slug>
 shipyard history <slug>
+shipyard log [--since <date>]
 shipyard manual
 shipyard serve [--port 4180]
 ```
@@ -47,6 +48,10 @@ shipyard serve [--port 4180]
   The other filters still apply.
 - `show`: one project with its history.
 - `history`: the history only, oldest first.
+- `log`: the history of every project in the yard, dropped ones included,
+  merged, oldest first. `--since <date>` (`YYYY-MM-DD`, UTC) keeps the entries
+  from the start of that day on. It shows history entries only, so a change
+  made with `edit` is not in it.
 - `manual`: this text. It does not need the node.
 - `serve`: a read-only web view on 127.0.0.1: the board at `/`, one page per
   project at `/p/<slug>`, this manual at `/manual`, and the board as JSON at
@@ -133,6 +138,9 @@ A history entry (`history --json` returns an array; `show --json` has it under
 
 `kind` is one of `created`, `status`, `dropped`, `restored`.
 
+`log --json` returns an array of history entries, each with one more field,
+`slug`: the project the entry is about.
+
 The board (`shipyard board --json`, and `/api/board` in the web view):
 
 ```json
@@ -210,13 +218,12 @@ text 4000; a link 500; at most 20 links and 20 areas per project.
 
 - Read the whole board with one `shipyard board --json` call. Do not call
   `show` once per project.
-- To find what changed recently, compare each project's `status_since` with
-  the time you care about. Read `history` only for the one project you need.
+- To find what changed recently, run `shipyard log --since <date>` once. Read
+  `history` only for the one project you need.
 - Before you change a status, read the project and check that the change is
   still needed.
 - Do not create a project for a task, a bug or a pull request. A project is a
   big track of work that has a status over weeks or months.
 - To keep the board current, look through `shipyard list --stale-days 14` and
   `shipyard list --missing north-star --missing links`.
-- Shipyard has no bulk import, no delete (use `drop`), and no query across
-  histories.
+- Shipyard has no bulk import and no delete (use `drop`).

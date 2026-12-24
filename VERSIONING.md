@@ -7,11 +7,11 @@ A `stable` registry channel is a distribution lane. It does not change the app's
 ## Supported public surface
 
 - **CLI commands and options (`shipyard`)**:
-  - Read commands: `board` (default), `list`, `show`, `history`, `manual`, `serve`.
+  - Read commands: `board` (default), `list`, `show`, `history`, `log`, `manual`, `serve`.
   - Write commands: `add`, `edit`, `set`, `drop`, `restore`.
   - Global options: `--yard`, `--by`, `--json`, `-h`/`--help`, `--version`, documented in [MANUAL.md](MANUAL.md).
 - **Machine-readable output and web endpoints**:
-  - `--json` envelopes for `board`, `list`, `show`, `history`, and write commands, plus `/api/board` in `shipyard serve`.
+  - `--json` envelopes for `board`, `list`, `show`, `history`, `log`, errors, and write commands, plus `/api/board` in `shipyard serve`.
 - **Schemas and stored records**:
   - `shipyard/Project` (`HashRange`: hash = yard, range = project slug) and `shipyard/HistoryEntry` (`HashRange`: hash = `yard/slug`, range = entry id) schema identities, key layouts, and `read`/`write` manifest permissions.
   - Compatible upgrades preserve existing projects, statuses, dropped markers, and append-only history entries.

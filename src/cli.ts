@@ -8,7 +8,7 @@
  */
 import { parseArgs } from "node:util";
 
-import { boardText, buildBoard, historyText, isMissing, isStale, projectText } from "./board.ts";
+import { boardText, buildBoard, historyText, isMissing, isStale, logText, projectText } from "./board.ts";
 import { manualText } from "./manual.ts";
 import {
   LIMITS,
@@ -18,6 +18,7 @@ import {
   checkAreas,
   checkLinks,
   checkMissing,
+  checkSince,
   checkSlug,
   checkStaleDays,
   checkStatus,
@@ -27,7 +28,7 @@ import {
   isDropped,
   type Project,
 } from "./model.ts";
-import { VERSION, createProject, open, readProject, readYard, replaceProject, type Stored } from "./store.ts";
+import { VERSION, createProject, open, readProject, readYard, readYardLog, replaceProject, type Stored } from "./store.ts";
 import { serve } from "./web.ts";
 
 const DEFAULT_PORT = 4180;
@@ -44,6 +45,7 @@ Usage:
       keeps projects with that field empty.
   shipyard show <slug>                 one project and its history
   shipyard history <slug>              the history only
+  shipyard log [--since <date>]        every project's history, merged by time
   shipyard add <slug> --name <text> [--status <status>] [--area <name>]...
                [--owner <name>] [--north-star <text>] [--public-text <text>]
                [--link <url-or-id>]... [--reason <text>]
@@ -84,6 +86,7 @@ type Opts = {
   link?: string[];
   "stale-days"?: string;
   missing?: string[];
+  since?: string;
   reason?: string;
   port?: string;
   help?: boolean;
@@ -127,6 +130,7 @@ async function run(argv: string[]): Promise<number> {
       link: { type: "string", multiple: true },
       "stale-days": { type: "string" },
       missing: { type: "string", multiple: true },
+      since: { type: "string" },
       reason: { type: "string" },
       port: { type: "string" },
       help: { type: "boolean", short: "h" },
@@ -150,7 +154,7 @@ async function run(argv: string[]): Promise<number> {
     else process.stdout.write(manual);
     return 0;
   }
-  const known = ["board", "list", "show", "history", "add", "edit", "set", "drop", "restore", "serve"];
+  const known = ["board", "list", "show", "history", "log", "add", "edit", "set", "drop", "restore", "serve"];
   if (!known.includes(command)) fail("usage", `Unknown command "${command}".`, "Run `shipyard --help`.");
 
   const yard = yardOf(opts);
@@ -198,6 +202,14 @@ async function run(argv: string[]): Promise<number> {
       const { stored, history } = await readProject(db, yard, slug);
       requireProject(stored, slug, yard);
       emit(opts, history, () => historyText(history));
+      return 0;
+    }
+    case "log": {
+      const since = checkSince(opts.since);
+      const entries = await readYardLog(db, yard, since);
+      emit(opts, entries, () =>
+        entries.length ? logText(entries) : `No history${since ? ` since ${since}` : ""} in yard "${yard}".`,
+      );
       return 0;
     }
     case "add": {
