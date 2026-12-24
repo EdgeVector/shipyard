@@ -288,19 +288,30 @@ async function run(argv: string[]): Promise<number> {
   return 2;
 }
 
-run(process.argv.slice(2)).then(
+/** An error as a stable code, a message, a hint ("" when there is none) and the exit status. */
+function describe(error: unknown): { code: string; message: string; hint: string; exit: number } {
+  if (error instanceof ShipyardError) {
+    return { code: error.code, message: error.message, hint: error.hint ?? "", exit: error.code === "usage" ? 2 : 1 };
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  const code = error instanceof Error ? (error as { code?: unknown }).code : undefined;
+  if (typeof code === "string" && code.startsWith("ERR_PARSE_ARGS")) return { code: "usage", message, hint: "", exit: 2 };
+  return { code: typeof code === "string" && code ? code : "internal", message, hint: "", exit: 1 };
+}
+
+const argv = process.argv.slice(2);
+
+run(argv).then(
   (code) => process.exit(code),
   (error: unknown) => {
-    if (error instanceof ShipyardError) {
-      console.error(`shipyard: ${error.message}`);
-      if (error.hint) console.error(`hint: ${error.hint}`);
-      process.exit(error.code === "usage" ? 2 : 1);
+    const { code, message, hint, exit } = describe(error);
+    // Read from argv, not from the parsed options: the parse may be what failed.
+    if (argv.includes("--json")) {
+      console.error(JSON.stringify({ error: { code, message, hint } }));
+    } else {
+      console.error(`shipyard: ${message}`);
+      if (hint) console.error(`hint: ${hint}`);
     }
-    if (error instanceof Error && (error as { code?: string }).code?.startsWith("ERR_PARSE_ARGS")) {
-      console.error(`shipyard: ${error.message}`);
-      process.exit(2);
-    }
-    console.error(`shipyard: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
+    process.exit(exit);
   },
 );

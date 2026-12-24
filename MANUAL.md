@@ -155,12 +155,43 @@ project as above.
   were writing (read it again and retry).
 - Exit 2: wrong usage.
 
-The error is plain text on stderr, even with `--json`:
+The error is plain text on stderr:
 
 ```
 shipyard: No project "no-such-project" in yard "main".
 hint: Run `shipyard list --dropped` to see every project.
 ```
+
+With `--json` it is one JSON object on stderr instead. `hint` is `""` when
+there is none:
+
+```json
+{"error":{"code":"not_found","message":"No project \"no-such-project\" in yard \"main\".","hint":"Run `shipyard list --dropped` to see every project."}}
+```
+
+Act on `code`, not on `message`:
+
+| Code | Meaning |
+|---|---|
+| `usage` | Unknown command or option, or a bad option value (exit 2). |
+| `missing` | A required value was not given. |
+| `bad_yard`, `bad_slug`, `bad_status`, `bad_area`, `bad_link`, `bad_text` | That value is not valid. |
+| `too_long`, `too_many` | A limit below was passed. |
+| `not_found` | No such project in this yard. |
+| `exists` | `add`: the slug is taken. |
+| `no_change` | The project already has that status or marker. |
+| `conflict` | The project changed while you were writing. Read it again, check the change is still needed, and retry. |
+| `not_applied` | The write waits for approval on this database. |
+| `node_unreachable` | The LastDB node did not answer. |
+| `node_version` | The node serves another app API version. |
+| `not_installed` | The node does not hold the Shipyard schemas. |
+| `bad_reply` | LastDB sent a reply that Shipyard cannot use. |
+| `too_large` | A read did not finish within the page limit. |
+| `port_in_use` | `serve` could not listen on the port. |
+| `internal` | Any other failure. |
+
+A refusal from LastDB that is not listed here keeps LastDB's own code, so treat
+an unknown code as a failure that you do not retry.
 
 Keep stdout and stderr apart when you parse JSON:
 `shipyard board --json > board.json 2> board.err`.
