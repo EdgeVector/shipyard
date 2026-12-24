@@ -8,7 +8,7 @@
  */
 import { parseArgs } from "node:util";
 
-import { boardText, buildBoard, historyText, projectText } from "./board.ts";
+import { boardText, buildBoard, historyText, isMissing, isStale, logText, projectText } from "./board.ts";
 import { manualText } from "./manual.ts";
 import {
   LIMITS,
@@ -17,7 +17,10 @@ import {
   ShipyardError,
   checkAreas,
   checkLinks,
+  checkMissing,
+  checkSince,
   checkSlug,
+  checkStaleDays,
   checkStatus,
   checkText,
   checkYard,
@@ -25,7 +28,7 @@ import {
   isDropped,
   type Project,
 } from "./model.ts";
-import { VERSION, createProject, open, readProject, readYard, replaceProject, type Stored } from "./store.ts";
+import { VERSION, createProject, open, readProject, readYard, readYardLog, replaceProject, type Stored } from "./store.ts";
 import { serve } from "./web.ts";
 
 const DEFAULT_PORT = 4180;
@@ -36,9 +39,13 @@ Usage:
   shipyard [board] [--area <name>]... [--dropped]
       The board: every project on it, grouped by status.
   shipyard list [--status <status>] [--area <name>]... [--dropped]
+               [--stale-days <n>] [--missing north-star|links]...
       A flat list. \`shipyard list --status public --json\` is the public set.
+      --stale-days keeps projects not changed for n days or more; --missing
+      keeps projects with that field empty.
   shipyard show <slug>                 one project and its history
   shipyard history <slug>              the history only
+  shipyard log [--since <date>]        every project's history, merged by time
   shipyard add <slug> --name <text> [--status <status>] [--area <name>]...
                [--owner <name>] [--north-star <text>] [--public-text <text>]
                [--link <url-or-id>]... [--reason <text>]
@@ -77,6 +84,9 @@ type Opts = {
   "north-star"?: string;
   "public-text"?: string;
   link?: string[];
+  "stale-days"?: string;
+  missing?: string[];
+  since?: string;
   reason?: string;
   port?: string;
   help?: boolean;
@@ -118,6 +128,9 @@ async function run(argv: string[]): Promise<number> {
       "north-star": { type: "string" },
       "public-text": { type: "string" },
       link: { type: "string", multiple: true },
+      "stale-days": { type: "string" },
+      missing: { type: "string", multiple: true },
+      since: { type: "string" },
       reason: { type: "string" },
       port: { type: "string" },
       help: { type: "boolean", short: "h" },
@@ -141,7 +154,7 @@ async function run(argv: string[]): Promise<number> {
     else process.stdout.write(manual);
     return 0;
   }
-  const known = ["board", "list", "show", "history", "add", "edit", "set", "drop", "restore", "serve"];
+  const known = ["board", "list", "show", "history", "log", "add", "edit", "set", "drop", "restore", "serve"];
   if (!known.includes(command)) fail("usage", `Unknown command "${command}".`, "Run `shipyard --help`.");
 
   const yard = yardOf(opts);
@@ -158,9 +171,13 @@ async function run(argv: string[]): Promise<number> {
     case "list": {
       const areas = new Set(checkAreas(opts.area));
       const status = opts.status !== undefined ? checkStatus(opts.status) : null;
+      const staleDays = checkStaleDays(opts["stale-days"]);
+      const missing = checkMissing(opts.missing);
       const projects = (await readYard(db, yard)).filter(
         (p) =>
           (opts.dropped === true || !isDropped(p)) &&
+          (staleDays === null || isStale(p, staleDays, date)) &&
+          (missing.length === 0 || isMissing(p, missing)) &&
           (status === null || p.status === status) &&
           (areas.size === 0 || p.areas.some((area) => areas.has(area))),
       );
@@ -185,6 +202,14 @@ async function run(argv: string[]): Promise<number> {
       const { stored, history } = await readProject(db, yard, slug);
       requireProject(stored, slug, yard);
       emit(opts, history, () => historyText(history));
+      return 0;
+    }
+    case "log": {
+      const since = checkSince(opts.since);
+      const entries = await readYardLog(db, yard, since);
+      emit(opts, entries, () =>
+        entries.length ? logText(entries) : `No history${since ? ` since ${since}` : ""} in yard "${yard}".`,
+      );
       return 0;
     }
     case "add": {
@@ -288,19 +313,30 @@ async function run(argv: string[]): Promise<number> {
   return 2;
 }
 
-run(process.argv.slice(2)).then(
+/** An error as a stable code, a message, a hint ("" when there is none) and the exit status. */
+function describe(error: unknown): { code: string; message: string; hint: string; exit: number } {
+  if (error instanceof ShipyardError) {
+    return { code: error.code, message: error.message, hint: error.hint ?? "", exit: error.code === "usage" ? 2 : 1 };
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  const code = error instanceof Error ? (error as { code?: unknown }).code : undefined;
+  if (typeof code === "string" && code.startsWith("ERR_PARSE_ARGS")) return { code: "usage", message, hint: "", exit: 2 };
+  return { code: typeof code === "string" && code ? code : "internal", message, hint: "", exit: 1 };
+}
+
+const argv = process.argv.slice(2);
+
+run(argv).then(
   (code) => process.exit(code),
   (error: unknown) => {
-    if (error instanceof ShipyardError) {
-      console.error(`shipyard: ${error.message}`);
-      if (error.hint) console.error(`hint: ${error.hint}`);
-      process.exit(error.code === "usage" ? 2 : 1);
+    const { code, message, hint, exit } = describe(error);
+    // Read from argv, not from the parsed options: the parse may be what failed.
+    if (argv.includes("--json")) {
+      console.error(JSON.stringify({ error: { code, message, hint } }));
+    } else {
+      console.error(`shipyard: ${message}`);
+      if (hint) console.error(`hint: ${hint}`);
     }
-    if (error instanceof Error && (error as { code?: string }).code?.startsWith("ERR_PARSE_ARGS")) {
-      console.error(`shipyard: ${error.message}`);
-      process.exit(2);
-    }
-    console.error(`shipyard: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
+    process.exit(exit);
   },
 );

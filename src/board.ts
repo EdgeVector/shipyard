@@ -2,7 +2,7 @@
  * The board: the projects of a yard grouped by status, and the text form of
  * the board, a project and its history. The web view renders the same Board.
  */
-import { STATUSES, STATUS_LABEL, isDropped, type HistoryEntry, type Project, type Status } from "./model.ts";
+import { STATUSES, STATUS_LABEL, isDropped, type HistoryEntry, type LogEntry, type MissingField, type Project, type Status } from "./model.ts";
 
 export type Column = { status: Status; label: string; projects: Project[] };
 
@@ -44,6 +44,16 @@ export function daysSince(time: string, date: string): number {
   const to = Date.parse(`${date}T00:00:00Z`);
   if (Number.isNaN(from) || Number.isNaN(to)) return 0;
   return Math.max(0, Math.round((to - from) / 86_400_000));
+}
+
+/** True when the record has not changed for `days` whole days, or carries no readable time. */
+export function isStale(project: Project, days: number, date: string): boolean {
+  return Number.isNaN(Date.parse(project.updated_at)) || daysSince(project.updated_at, date) >= days;
+}
+
+/** True when any of the asked fields is empty. */
+export function isMissing(project: Project, fields: MissingField[]): boolean {
+  return fields.some((field) => (field === "links" ? project.links.length === 0 : project.north_star === ""));
 }
 
 function pad(rows: string[][]): string[] {
@@ -94,6 +104,15 @@ function entryLine(entry: HistoryEntry): string[] {
 export function historyText(history: HistoryEntry[]): string {
   if (!history.length) return "  no history";
   return pad(history.map(entryLine)).map((line) => `  ${line}`).join("\n");
+}
+
+export function logText(entries: LogEntry[]): string {
+  return pad(
+    entries.map((entry) => {
+      const [at = "", ...rest] = entryLine(entry);
+      return [at, entry.slug, ...rest];
+    }),
+  ).join("\n");
 }
 
 export function projectText(project: Project, history: HistoryEntry[], date: string): string {

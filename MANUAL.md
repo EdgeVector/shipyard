@@ -30,8 +30,10 @@ command for machine-readable output.
 ```
 shipyard [board] [--area <name>]... [--dropped]
 shipyard list [--status <status>] [--area <name>]... [--dropped]
+              [--stale-days <n>] [--missing north-star|links]...
 shipyard show <slug>
 shipyard history <slug>
+shipyard log [--since <date>]
 shipyard manual
 shipyard serve [--port 4180]
 ```
@@ -40,12 +42,21 @@ shipyard serve [--port 4180]
   shows the dropped projects.
 - `list`: a flat list. `--dropped` includes dropped projects (without it they
   are left out). `shipyard list --status public --json` is the public set.
+  `--stale-days <n>` keeps the projects whose `updated_at` date (UTC) is `n`
+  days old or more (`n` from 1). `--missing north-star` and `--missing links`
+  keep the projects with that field empty; with both, either one is enough.
+  The other filters still apply.
 - `show`: one project with its history.
 - `history`: the history only, oldest first.
+- `log`: the history of every project in the yard, dropped ones included,
+  merged, oldest first. `--since <date>` (`YYYY-MM-DD`, UTC) keeps the entries
+  from the start of that day on. It shows history entries only, so a change
+  made with `edit` is not in it.
 - `manual`: this text. It does not need the node.
 - `serve`: a read-only web view on 127.0.0.1: the board at `/`, one page per
   project at `/p/<slug>`, this manual at `/manual`, and the board as JSON at
-  `/api/board`. It runs until you stop it.
+  `/api/board`. It runs until you stop it. It answers only requests whose
+  `Host` is `127.0.0.1:<port>` or `localhost:<port>`; others get HTTP 403.
 
 ## Write commands
 
@@ -127,6 +138,9 @@ A history entry (`history --json` returns an array; `show --json` has it under
 
 `kind` is one of `created`, `status`, `dropped`, `restored`.
 
+`log --json` returns an array of history entries, each with one more field,
+`slug`: the project the entry is about.
+
 The board (`shipyard board --json`, and `/api/board` in the web view):
 
 ```json
@@ -154,12 +168,43 @@ project as above.
   were writing (read it again and retry).
 - Exit 2: wrong usage.
 
-The error is plain text on stderr, even with `--json`:
+The error is plain text on stderr:
 
 ```
 shipyard: No project "no-such-project" in yard "main".
 hint: Run `shipyard list --dropped` to see every project.
 ```
+
+With `--json` it is one JSON object on stderr instead. `hint` is `""` when
+there is none:
+
+```json
+{"error":{"code":"not_found","message":"No project \"no-such-project\" in yard \"main\".","hint":"Run `shipyard list --dropped` to see every project."}}
+```
+
+Act on `code`, not on `message`:
+
+| Code | Meaning |
+|---|---|
+| `usage` | Unknown command or option, or a bad option value (exit 2). |
+| `missing` | A required value was not given. |
+| `bad_yard`, `bad_slug`, `bad_status`, `bad_area`, `bad_link`, `bad_text` | That value is not valid. |
+| `too_long`, `too_many` | A limit below was passed. |
+| `not_found` | No such project in this yard. |
+| `exists` | `add`: the slug is taken. |
+| `no_change` | The project already has that status or marker. |
+| `conflict` | The project changed while you were writing. Read it again, check the change is still needed, and retry. |
+| `not_applied` | The write waits for approval on this database. |
+| `node_unreachable` | The LastDB node did not answer. |
+| `node_version` | The node serves another app API version. |
+| `not_installed` | The node does not hold the Shipyard schemas. |
+| `bad_reply` | LastDB sent a reply that Shipyard cannot use. |
+| `too_large` | A read did not finish within the page limit. |
+| `port_in_use` | `serve` could not listen on the port. |
+| `internal` | Any other failure. |
+
+A refusal from LastDB that is not listed here keeps LastDB's own code, so treat
+an unknown code as a failure that you do not retry.
 
 Keep stdout and stderr apart when you parse JSON:
 `shipyard board --json > board.json 2> board.err`.
@@ -173,11 +218,12 @@ text 4000; a link 500; at most 20 links and 20 areas per project.
 
 - Read the whole board with one `shipyard board --json` call. Do not call
   `show` once per project.
-- To find what changed recently, compare each project's `status_since` with
-  the time you care about. Read `history` only for the one project you need.
+- To find what changed recently, run `shipyard log --since <date>` once. Read
+  `history` only for the one project you need.
 - Before you change a status, read the project and check that the change is
   still needed.
 - Do not create a project for a task, a bug or a pull request. A project is a
   big track of work that has a status over weeks or months.
-- Shipyard has no bulk import, no delete (use `drop`), and no query across
-  histories.
+- To keep the board current, look through `shipyard list --stale-days 14` and
+  `shipyard list --missing north-star --missing links`.
+- Shipyard has no bulk import and no delete (use `drop`).

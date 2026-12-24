@@ -51,6 +51,9 @@ export type HistoryEntry = {
   at: string;
 };
 
+/** A history entry in the yard log, which also says which project it is about. */
+export type LogEntry = HistoryEntry & { slug: string };
+
 export class ShipyardError extends Error {
   readonly code: string;
   readonly hint?: string;
@@ -105,6 +108,34 @@ export function checkText(name: string, value: string | undefined, max: number, 
   if (text.length > max) fail("too_long", `--${name} is longer than ${max} characters.`);
   if (CONTROL.test(text)) fail("bad_text", `--${name} contains a control character.`);
   return text;
+}
+
+/** The fields that `list --missing` can ask about. */
+export const MISSING_FIELDS = ["north-star", "links"] as const;
+export type MissingField = (typeof MISSING_FIELDS)[number];
+
+export function checkMissing(values: string[] | undefined): MissingField[] {
+  const fields = (values ?? []).map((v) => v.trim().toLowerCase());
+  for (const field of fields) {
+    if (!(MISSING_FIELDS as readonly string[]).includes(field)) fail("usage", `--missing takes one of: ${MISSING_FIELDS.join(", ")}.`);
+  }
+  return fields as MissingField[];
+}
+
+export function checkStaleDays(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  if (!/^[1-9][0-9]{0,4}$/.test(value)) fail("usage", "--stale-days is a whole number from 1 to 99999.");
+  return Number(value);
+}
+
+/** A UTC calendar date, or "" when none was given. */
+export function checkSince(value: string | undefined): string {
+  if (value === undefined) return "";
+  const time = Date.parse(`${value}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(time) || !new Date(time).toISOString().startsWith(value)) {
+    fail("usage", "--since is a date such as 2026-12-01 (UTC).");
+  }
+  return value;
 }
 
 /** Area labels: lowercase names, comma lists accepted, sorted and unique. */

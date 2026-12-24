@@ -39,7 +39,7 @@ test "$(./bin/shipyard --version)" = "shipyard $want_version"
 echo "== manual =="
 # The manual is what people and agents read: it must print, and name every command.
 ./bin/shipyard manual > /dev/null
-for command in board list show history add edit set drop restore serve manual; do
+for command in board list show history log add edit set drop restore serve manual; do
   grep -q "shipyard \[\{0,1\}$command" MANUAL.md || {
     echo "MANUAL.md does not describe: shipyard $command" >&2
     exit 1
