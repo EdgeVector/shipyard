@@ -59,8 +59,8 @@ const H = {
 
 export type Db = LastDbClient;
 
-/** A project with the revision it was read at, for a conditional replace. */
-export type Stored = { project: Project; revision: string };
+/** Keep the original row private to the write path. CLI output uses only the projected project. */
+export type Stored = { project: Project; row: DbRecord };
 
 export async function open(): Promise<Db> {
   let db: Db;
@@ -209,7 +209,7 @@ export async function readProject(
   // A long history continues past the first page.
   const rows = history.next_cursor ? await readHash(db, HISTORY, hash) : history.records;
   return {
-    stored: row ? { project: toProject(row), revision: row.revision } : null,
+    stored: row ? { project: toProject(row), row } : null,
     history: rows.map(toEntry).sort((a, b) => a.id.localeCompare(b.id)),
   };
 }
@@ -273,9 +273,18 @@ export async function createProject(db: Db, project: Project, change: Change): P
 }
 
 /** Replace a project at the revision it was read at. With `change`, also add a history entry. */
-export async function replaceProject(db: Db, next: Project, revision: string, change?: Change): Promise<void> {
+export async function replaceProject(db: Db, next: Project, stored: Stored, change?: Change): Promise<void> {
+  // Compare the two CLI views so missing or unfamiliar fields survive untouched.
+  // Status and history must still commit together in one conditional write.
+  const before = projectFields(stored.project);
+  const record = { ...stored.row.record };
+  for (const [name, value] of Object.entries(projectFields(next))) {
+    if (value !== before[name]) record[name] = value;
+  }
+  const { hash, range } = stored.row.key;
+  if (hash !== next.yard || range !== next.slug) fail("bad_reply", "The project key differs from the requested project.");
   const mutations: WriteItem[] = [
-    { schema: PROJECT, op: "replace", key: { hash: next.yard, range: next.slug }, revision, record: projectFields(next) },
+    { schema: PROJECT, op: "replace", key: { hash, range }, revision: stored.row.revision, record },
   ];
   if (change) mutations.push(historyCreate(next, change, next.updated_at));
   await commit(db, mutations, next.slug);

@@ -70,6 +70,10 @@ shipyard restore <slug> --reason <text>
 - Every `add`, `set`, `drop` and `restore` writes one history entry: what
   changed, who, when, and why.
 
+Updates preserve unrelated fields. If someone changes the project while
+you are editing it, read it again with `shipyard show <slug>` before retrying.
+The project change and its history entry either both commit or both fail.
+
 ## Options for every command
 
 ```

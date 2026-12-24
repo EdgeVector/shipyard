@@ -20,7 +20,7 @@ An incompatible public change increments the experimental minor version after co
 
 ## Version sources and release evidence
 
-`lastdb-app.json` and `package.json` declare the app release version; `src/store.ts` reads `VERSION` directly from `lastdb-app.json` for `shipyard --version` and `--help`. `scripts/check-app-versioning.py` verifies source alignment in `scripts/ci.sh` (`ci-required.yml` job `check`), while `product-operations.yml` (`operations`) exercises the installed CLI on released LastDB `stable` and `nightly` `lastdb dev` nodes. Both lanes are advisory until a stable LastDB that supports the app API declared in `lastdb-app.json` ships.
+`lastdb-app.json` and `package.json` declare the app release version; `src/store.ts` reads `VERSION` directly from `lastdb-app.json` for `shipyard --version` and `--help`. `scripts/check-app-versioning.py` verifies source alignment in `scripts/ci.sh` (`ci-required.yml` job `check`), while `product-operations.yml` (`operations`) exercises the installed CLI on released LastDB `stable` and `nightly` `lastdb dev` nodes. Nightly gates merges. The stable lane is advisory until a compatible release ships.
 
 ## 0.4.0
 
@@ -31,3 +31,8 @@ This release requires LastDB app API 5. Nodes on earlier app APIs must use the p
 This version requires LastDB App API 6 and pins SDK 7.9.0.
 Keep the previous releases available to older nodes. Preserve existing
 record keys, field types and data when qualifying an upgrade.
+
+## 0.5.1
+
+Edits preserve unrecognized record fields. Status and history still commit in
+one revision-checked request on App API 6.
