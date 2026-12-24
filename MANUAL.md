@@ -45,7 +45,8 @@ shipyard serve [--port 4180]
 - `manual`: this text. It does not need the node.
 - `serve`: a read-only web view on 127.0.0.1: the board at `/`, one page per
   project at `/p/<slug>`, this manual at `/manual`, and the board as JSON at
-  `/api/board`. It runs until you stop it.
+  `/api/board`. It runs until you stop it. It answers only requests whose
+  `Host` is `127.0.0.1:<port>` or `localhost:<port>`; others get HTTP 403.
 
 ## Write commands
 

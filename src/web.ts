@@ -111,11 +111,22 @@ function notFound(message: string): Response {
   return new Response(`${message}\n`, { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
 }
 
+function isOwnHost(host: string | null, port: number | undefined): boolean {
+  return ["127.0.0.1", "localhost"].some((name) => {
+    const value = host?.toLowerCase();
+    // A browser leaves out the default HTTP port.
+    return value === `${name}:${port}` || (port === 80 && value === name);
+  });
+}
+
 export function serve(db: Db, yard: string, port: number): { url: string; stop: () => void } {
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port,
-    async fetch(request) {
+    async fetch(request, server) {
+      // A page on another name that resolves to 127.0.0.1 (DNS rebinding) sends
+      // its own name here. Answer only the two names of this server.
+      if (!isOwnHost(request.headers.get("host"), server.port)) return new Response("wrong host\n", { status: 403 });
       if (request.method !== "GET" && request.method !== "HEAD") return new Response("read only\n", { status: 405 });
       const url = new URL(request.url);
       const date = new Date().toISOString().slice(0, 10);
